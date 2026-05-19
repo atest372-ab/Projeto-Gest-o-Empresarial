@@ -14,10 +14,37 @@ use App\Http\Controllers\SupplierInvoiceController;
 use App\Http\Controllers\UserController;        
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
+use App\Models\Tenant;
 
 Route::inertia('/', 'Welcome', [
     'canRegister' => Features::enabled(Features::registration()),
 ])->name('home');
+
+// Rota de Teste Rápido de Onboarding do Tenant (Executa em 1 clique para testar a base de dados)
+Route::get('/test-tenant-creation', function () {
+    // Autentica o primeiro utilizador da DB automaticamente para o teste
+    auth()->loginUsingId(1); 
+    
+    $user = auth()->user();
+
+    if (!$user) {
+        return response()->json(['erro' => 'Nenhum utilizador encontrado na DB. Executa os seeders primeiro.']);
+    }
+    
+    // Simula o Self-Service Onboarding criando um Tenant atrelado a este User
+    $tenant = $user->tenants()->create([
+        'name' => 'Minha Empresa ' . rand(1, 100),
+        'settings' => ['theme' => 'dark', 'branding_color' => '#4f46e5'],
+        'plan_type' => 'free_trial',
+        'trial_ends_at' => now()->addDays(14)
+    ]);
+
+    return response()->json([
+        'mensagem' => 'Tenant criado com sucesso via Onboarding Automático!',
+        'tenant_criado_agora' => $tenant,
+        'todos_os_tenants_deste_utilizador' => $user->tenants
+    ]);
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
