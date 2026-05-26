@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Proposal extends Model
 {
@@ -15,8 +16,15 @@ class Proposal extends Model
         'date', 
         'expiry_date', 
         'total_amount', 
-        'status'
+        'status',
+        'tenant_id' // Adicionado para proteção Multi-Tenancy
     ];
+
+    // Relacionamento com a Empresa/Tenant ativa
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
 
     // Relacionamento com o Cliente (Entity)
     public function entity()

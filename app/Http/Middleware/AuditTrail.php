@@ -17,21 +17,32 @@ class AuditTrail
         // Apenas grava logs para ações que alteram dados (ou acessos diretos a menus)
         if (in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE']) || $request->routeIs('audit.logs')) {
             
-            $action = match ($request->method()) {
-                'POST'   => 'CREATE',
-                'PUT'    => 'UPDATE',
-                'PATCH'  => 'UPDATE',
-                'DELETE' => 'DELETE',
-                default  => 'READ',
-            };
+            switch ($request->method()) {
+                case 'POST':
+                    $action = 'CREATE';
+                    break;
+                case 'PUT':
+                case 'PATCH':
+                    $action = 'UPDATE';
+                    break;
+                case 'DELETE':
+                    $action = 'DELETE';
+                    break;
+                default:
+                    $action = 'READ';
+                    break;
+            }
+
+            // 🚀 Segurança Avançada: Evita quebra se o utilizador fizer logout ou for um visitante anónimo
+            $user = Auth::user();
 
             AuditLog::create([
-                'user_id'       => Auth::id(),
-                'user_name'     => Auth::user() ? Auth::user()->name : 'Anónimo',
+                'user_id'       => $user ? $user->id : null,
+                'user_name'     => $user ? $user->name : 'Anónimo',
                 'menu_accessed' => $request->path(),
                 'action'        => $action,
                 'ip_address'    => $request->ip(),
-                'user_agent'    => substr($request->userAgent(), 0, 255),
+                'user_agent'    => $request->userAgent() ? substr($request->userAgent(), 0, 255) : null,
             ]);
         }
 

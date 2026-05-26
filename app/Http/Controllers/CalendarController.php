@@ -15,15 +15,20 @@ class CalendarController extends Controller
 {
     public function index(): Response
     {
-        // Carrega todas as atividades com os respetivos relacionamentos para o FullCalendar
+        $tenantId = Auth::user()->tenant_id;
+
+        // Carrega apenas as atividades pertencentes à organização ativa
         $activities = CalendarActivity::with(['entity', 'type', 'action'])
+            ->where('tenant_id', $tenantId)
             ->where('user_id', Auth::id())
             ->get();
 
-        // Dados auxiliares para popular os seletores (Selects) do formulário de agendamento
+        // Dados auxiliares globais e entidades estritamente filtradas pelo tenant_id ativo
         $types = CalendarType::all();
         $actions = CalendarAction::all();
-        $entities = Entity::select('id', 'name', 'type')->get();
+        $entities = Entity::select('id', 'name', 'type')
+            ->where('tenant_id', $tenantId)
+            ->get();
 
         return Inertia::render('Calendar/Index', [
             'events' => $activities,
@@ -35,12 +40,18 @@ class CalendarController extends Controller
 
     public function store(Request $request)
     {
+        $tenantId = Auth::user()->tenant_id;
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'date' => 'required|date',
             'time' => 'required',
             'duration' => 'required|integer|min:5',
-            'entity_id' => 'nullable|exists:entities,id',
+            'entity_id' => [
+                'nullable',
+                // Garante que a entidade selecionada realmente pertence à organização ativa
+                'exists:entities,id,tenant_id,' . $tenantId
+            ],
             'calendar_type_id' => 'nullable|exists:calendar_types,id',
             'calendar_action_id' => 'nullable|exists:calendar_actions,id',
             'share_with' => 'nullable|string',
@@ -48,6 +59,7 @@ class CalendarController extends Controller
         ]);
 
         $validated['user_id'] = Auth::id();
+        $validated['tenant_id'] = $tenantId; // Injeção de segurança forçada
 
         CalendarActivity::create($validated);
 

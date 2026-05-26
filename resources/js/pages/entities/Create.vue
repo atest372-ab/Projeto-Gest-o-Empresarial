@@ -1,103 +1,100 @@
 <script setup lang="ts">
-import { Head, useForm, Link } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
+import { Head, useForm } from '@inertiajs/vue3';
+import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { BreadcrumbItem } from '@/types';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const props = defineProps<{
     type: 'cliente' | 'fornecedor';
 }>();
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: '/dashboard' },
-    { title: props.type === 'cliente' ? 'Clientes' : 'Fornecedores', href: `/entities/${props.type}` },
-    { title: 'Novo', href: '#' },
-];
-
 const form = useForm({
-    type: props.type,
     name: '',
     nif: '',
     email: '',
-    address: '',
-    postal_code: '',
-    city: '',
     phone: '',
-    gdpr_consent: false,
+    address: '',
+    zip_code: '',
+    city: '',
+    type: props.type
 });
 
 const submit = () => {
     form.post('/entities', {
+        preserveScroll: true,
         onSuccess: () => form.reset(),
     });
+};
+
+const goBack = () => {
+    window.history.back();
 };
 </script>
 
 <template>
-    <AppLayout :breadcrumbs="breadcrumbs">
-        <Head :title="'Novo ' + type" />
+    <Head :title="'Criar ' + (type === 'cliente' ? 'Cliente' : 'Fornecedor')" />
 
-        <div class="p-6 max-w-3xl mx-auto">
-            <div class="mb-6">
-                <h1 class="text-2xl font-bold capitalize text-zinc-900 dark:text-zinc-100">Registar {{ type }}</h1>
-                <p class="text-sm text-zinc-500">Introduza os detalhes da nova entidade para gestão comercial.</p>
-            </div>
-            
-            <form @submit.prevent="submit" class="space-y-5 bg-white dark:bg-zinc-900 p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 shadow-sm">
-                <div>
-                    <Label for="name">Nome da Empresa</Label>
-                    <Input id="name" v-model="form.name" :class="{ 'border-red-500': form.errors.name }" placeholder="Ex: Tech Solutions Lda" />
-                    <p v-if="form.errors.name" class="text-xs text-red-500 mt-1">{{ form.errors.name }}</p>
-                </div>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <Label for="nif">NIF</Label>
-                        <Input id="nif" v-model="form.nif" placeholder="9 dígitos" />
-                    </div>
-                    <div>
-                        <Label for="email">E-mail</Label>
-                        <Input id="email" type="email" v-model="form.email" placeholder="contacto@empresa.pt" />
-                    </div>
-                </div>
+    <AuthenticatedLayout>
+        <div class="p-6 max-w-4xl mx-auto">
+            <Card class="shadow-md bg-white border-slate-300">
+                <CardHeader class="pb-4 border-b border-slate-300">
+                    <CardTitle class="text-2xl font-black text-slate-950 capitalize">
+                        Novo {{ type }}
+                    </CardTitle>
+                </CardHeader>
+                <CardContent class="pt-6">
+                    <form @submit.prevent="submit" class="space-y-6">
+                        <div class="grid gap-2">
+                            <Label for="name" class="font-black text-slate-950 text-sm uppercase tracking-wide">Nome / Razão Social *</Label>
+                            <Input id="name" v-model="form.name" required placeholder="Ex: Empresa Exemplo Lda" class="border-slate-400 font-medium text-slate-950" />
+                            <div v-if="form.errors.name" class="text-red-600 text-sm font-bold mt-1">{{ form.errors.name }}</div>
+                        </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <Label for="address">Morada</Label>
-                        <Input id="address" v-model="form.address" />
-                    </div>
-                    <div>
-                        <Label for="phone">Telefone</Label>
-                        <Input id="phone" v-model="form.phone" />
-                    </div>
-                </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="grid gap-2">
+                                <Label for="nif" class="font-black text-slate-950 text-sm uppercase tracking-wide">NIF *</Label>
+                                <Input id="nif" v-model="form.nif" placeholder="9 dígitos" required class="border-slate-400 font-mono font-bold text-slate-950" />
+                                <div v-if="form.errors.nif" class="text-red-600 text-sm font-bold mt-1">{{ form.errors.nif }}</div>
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="email" class="font-black text-slate-950 text-sm uppercase tracking-wide">Email *</Label>
+                                <Input id="email" type="email" v-model="form.email" placeholder="contacto@empresa.com" required class="border-slate-400 font-medium text-slate-950" />
+                                <div v-if="form.errors.email" class="text-red-600 text-sm font-bold mt-1">{{ form.errors.email }}</div>
+                            </div>
+                        </div>
 
-                <div class="pt-2">
-                    <div class="flex items-start space-x-2">
-                        <input 
-                            type="checkbox" 
-                            id="gdpr" 
-                            v-model="form.gdpr_consent" 
-                            class="mt-1 h-4 w-4 rounded border-zinc-300"
-                            required
-                        >
-                        <Label for="gdpr" class="text-sm text-zinc-600 dark:text-zinc-400 cursor-pointer">
-                            Confirmo o tratamento de dados segundo o RGPD.
-                        </Label>
-                    </div>
-                </div>
+                        <div class="grid gap-2">
+                            <Label for="address" class="font-black text-slate-950 text-sm uppercase tracking-wide">Morada</Label>
+                            <Input id="address" v-model="form.address" placeholder="Rua, nº, andar..." class="border-slate-400 font-medium text-slate-950" />
+                            <div v-if="form.errors.address" class="text-red-600 text-sm font-bold mt-1">{{ form.errors.address }}</div>
+                        </div>
 
-                <div class="flex justify-end gap-3 pt-4 border-t dark:border-zinc-800">
-                    <Button type="button" variant="outline" as-child>
-                        <Link :href="'/entities/' + type">Cancelar</Link>
-                    </Button>
-                    <Button type="submit" :disabled="form.processing">
-                        {{ form.processing ? 'A guardar...' : 'Guardar ' + type }}
-                    </Button>
-                </div>
-            </form>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="grid gap-2">
+                                <Label for="city" class="font-black text-slate-950 text-sm uppercase tracking-wide">Cidade</Label>
+                                <Input id="city" v-model="form.city" class="border-slate-400 font-medium text-slate-950" />
+                                <div v-if="form.errors.city" class="text-red-600 text-sm font-bold mt-1">{{ form.errors.city }}</div>
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="phone" class="font-black text-slate-950 text-sm uppercase tracking-wide">Telefone</Label>
+                                <Input id="phone" v-model="form.phone" class="border-slate-400 font-medium text-slate-950" />
+                                <div v-if="form.errors.phone" class="text-red-600 text-sm font-bold mt-1">{{ form.errors.phone }}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-4 pt-6 border-t border-slate-300">
+                            <Button type="button" @click="goBack" class="bg-slate-900 hover:bg-slate-950 text-white font-black px-5 py-2 rounded-lg transition-colors shadow">
+                                Cancelar
+                            </Button>
+                            <Button type="submit" :disabled="form.processing" class="bg-blue-600 hover:bg-blue-700 text-white font-black px-5 py-2 rounded-lg transition-colors shadow">
+                                {{ form.processing ? 'A criar...' : 'Confirmar e Guardar' }}
+                            </Button>
+                        </div>
+                    </form>
+                </CardContent>
+            </Card>
         </div>
-    </AppLayout>
+    </AuthenticatedLayout>
 </template>

@@ -1,14 +1,29 @@
 <script setup>
-import { usePage } from '@inertiajs/vue3';
+import { usePage, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AppSidebar from '@/components/AppSidebar.vue';
-import { UserCircle, Bell } from 'lucide-vue-next';
+import { UserCircle, Bell, Building2 } from 'lucide-vue-next';
+import FlashAlerts from '@/components/FlashAlerts.vue';
 
 const page = usePage();
 
-// Vai buscar o nome do utilizador autenticado dinamicamente
+// Dados de perfil
 const userName = computed(() => page.props.auth?.user?.name || 'Utilizador');
 const userEmail = computed(() => page.props.auth?.user?.email || 'admin@erp.test');
+
+// Estado reativo Multi-Tenancy partilhado pelo Inertia
+const tenants = computed(() => page.props.auth?.tenants || []);
+const activeTenantId = computed(() => page.props.auth?.active_tenant_id);
+
+// 🚀 CORRIGIDO: Agora usa rigorosamente a rota /tenant/switch definida no web.php
+const switchTenant = (tenantId) => {
+  router.post('/tenant/switch', {
+    tenant_id: tenantId
+  }, {
+    preserveState: false, // Força a atualização do estado global da aplicação
+    preserveScroll: true
+  });
+};
 </script>
 
 <template>
@@ -24,6 +39,21 @@ const userEmail = computed(() => page.props.auth?.user?.email || 'admin@erp.test
         </div>
 
         <div class="flex items-center space-x-4">
+          <div class="relative inline-block text-left" v-if="tenants.length > 0">
+            <div class="flex items-center space-x-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 focus-within:ring-2 focus-within:ring-blue-500 transition-all">
+              <Building2 class="h-4 w-4 text-slate-500" />
+              <select 
+                :value="activeTenantId" 
+                @change="switchTenant(Number($event.target.value))"
+                class="bg-transparent text-xs font-bold text-slate-700 border-none focus:ring-0 cursor-pointer pr-8 py-0 focus:outline-none"
+              >
+                <option v-for="tenant in tenants" :key="tenant.id" :value="tenant.id">
+                  {{ tenant.name }}
+                </option>
+              </select>
+            </div>
+          </div>
+
           <button class="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-full hover:bg-slate-100">
             <Bell class="h-5 w-5" />
           </button>
@@ -46,5 +76,7 @@ const userEmail = computed(() => page.props.auth?.user?.email || 'admin@erp.test
         <slot />
       </main>
     </div>
+
+    <FlashAlerts />
   </div>
 </template>

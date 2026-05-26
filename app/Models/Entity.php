@@ -10,44 +10,22 @@ class Entity extends Model
     use HasFactory;
 
     protected $fillable = [
-        'type', 'number', 'nif', 'name', 'address', 'postal_code',
-        'city', 'phone', 'mobile', 'website', 'email',
-        'gdpr_consent', 'observations', 'status',
-    ];
-
-    /**
-     * Ocultar campos sensíveis em conversões de array/JSON.
-     */
-    protected $hidden = [
+        'tenant_id', // Permitir a gravação do isolamento de organização
+        'name',
         'nif',
         'email',
+        'phone',
+        'address',
+        'zip_code',
+        'city',
+        'type',
     ];
 
     /**
-     * Casts para garantir a segurança e integridade dos dados.
-     * O cast 'encrypted' cumpre a exigência de cifragem na base de dados.
+     * Relacionamento: Uma Entidade pertence a uma Organização (Tenant)
      */
-    protected $casts = [
-        'nif' => 'encrypted',
-        'email' => 'encrypted',
-        'phone' => 'encrypted',
-        'mobile' => 'encrypted',
-        'gdpr_consent' => 'boolean',
-        'address' => 'encrypted',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-    ];
-    
-    public function scopeClients($query) {
-        return $query->whereIn('type', ['cliente', 'ambos']);
-    }
-    
-    public function scopeProviders($query) {
-        return $query->whereIn('type', ['fornecedor', 'ambos']);
-    }
-
-    public function contacts()
+    public function tenant()
     {
-        return $this->hasMany(Contact::class);
+        return $this->belongsTo(Tenant::class);
     }
 }

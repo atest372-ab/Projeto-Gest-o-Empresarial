@@ -11,10 +11,17 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\BankAccountController;
 use App\Http\Controllers\SupplierInvoiceController;
-use App\Http\Controllers\UserController;        
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\TenantSwitchController;        
+use App\Http\Controllers\OnboardingController; // Importação do Novo Controlador do Módulo 2
+use App\Http\Controllers\BillingController; // Importação do Novo Controlador do Módulo 3
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str; // Importação adicionada para resolver o erro P1009
 use Laravel\Fortify\Features;
 use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Http\Request;
 
 Route::inertia('/', 'Welcome', [
     'canRegister' => Features::enabled(Features::registration()),
@@ -22,32 +29,40 @@ Route::inertia('/', 'Welcome', [
 
 // Rota de Teste Rápido de Onboarding do Tenant (Executa em 1 clique para testar a base de dados)
 Route::get('/test-tenant-creation', function () {
-    // Autentica o primeiro utilizador da DB automaticamente para o teste
-    auth()->loginUsingId(1); 
+    Auth::loginUsingId(1);
     
-    $user = auth()->user();
+    /** @var \App\Models\User|null $user */
+    $user = Auth::user(); // Cast adicionado para resolver o erro P1013
 
     if (!$user) {
         return response()->json(['erro' => 'Nenhum utilizador encontrado na DB. Executa os seeders primeiro.']);
     }
     
-    // Simula o Self-Service Onboarding criando um Tenant atrelado a este User
-    $tenant = $user->tenants()->create([
-        'name' => 'Minha Empresa ' . rand(1, 100),
-        'settings' => ['theme' => 'dark', 'branding_color' => '#4f46e5'],
+    $randomName = 'Minha Empresa ' . rand(1, 100);
+    
+    $tenant = Tenant::create([
+        'name' => $randomName,
+        'slug' => Str::slug($randomName),
+        'settings' => json_encode(['theme' => 'dark', 'branding_color' => '#4f46e5']),
         'plan_type' => 'free_trial',
         'trial_ends_at' => now()->addDays(14)
     ]);
 
+    $user->update(['tenant_id' => $tenant->id]);
+
     return response()->json([
         'mensagem' => 'Tenant criado com sucesso via Onboarding Automático!',
         'tenant_criado_agora' => $tenant,
-        'todos_os_tenants_deste_utilizador' => $user->tenants
+        'user_atualizado' => $user
     ]);
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Controladores de Alternância e Onboarding da Fase Multi-Tenancy (Opção 2)
+    Route::post('/tenant/switch', [TenantSwitchController::class, 'switch'])->name('tenant.switch');
+    Route::post('/tenant/store', [TenantSwitchController::class, 'store'])->name('tenant.store');
 
     // 1. Rota de Criação
     Route::get('/entities/create', [EntityController::class, 'create'])->name('entities.create');
@@ -94,6 +109,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // 13. Rota do Calendário de Atividades
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
     Route::post('/calendar', [CalendarController::class, 'store'])->name('calendar.store');
+
+    // 14. Wizard de Onboarding do Tenant (Módulo 2 - Configuração Inicial Passo-a-Passo)
+    Route::get('/onboarding/wizard', [OnboardingController::class, 'index'])->name('onboarding.wizard');
+    Route::post('/onboarding/wizard/save', [OnboardingController::class, 'save'])->name('onboarding.wizard.save');
+
+    // 15. Gestão de Subscrições e Dashboard de Consumo (Módulo 3)
+    Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+    Route::post('/billing/upgrade', [BillingController::class, 'upgrade'])->name('billing.upgrade');
+    Route::post('/billing/downgrade', [BillingController::class, 'downgrade'])->name('billing.downgrade');
 });
 
 require __DIR__.'/settings.php';

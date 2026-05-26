@@ -9,7 +9,6 @@ import interactionPlugin from '@fullcalendar/interaction';
 import ptLocale from '@fullcalendar/core/locales/pt';
 import { Calendar, Plus, Users, BookOpen, User, Tag, Clock } from 'lucide-vue-next';
 
-// Recebe os dados do Laravel Controller
 const props = defineProps<{
     events: Array<{
         id: number;
@@ -31,7 +30,6 @@ const props = defineProps<{
     entities: Array<{ id: number; name: string; type: string }>;
 }>();
 
-// Mapeia os eventos do Eloquent para o formato esperado pelo FullCalendar
 const calendarEvents = ref(
     props.events.map(event => ({
         id: String(event.id),
@@ -39,6 +37,7 @@ const calendarEvents = ref(
         start: `${event.date}T${event.time}`,
         backgroundColor: event.type?.color || '#3b82f6',
         borderColor: event.type?.color || '#3b82f6',
+        textColor: '#ffffff',
         extendedProps: {
             duration: event.duration,
             share_with: event.share_with,
@@ -50,7 +49,6 @@ const calendarEvents = ref(
     }))
 );
 
-// Configurações base do FullCalendar
 const calendarOptions = {
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
     initialView: 'dayGridMonth',
@@ -66,12 +64,11 @@ const calendarOptions = {
     events: calendarEvents.value
 };
 
-// Formulário Reativo com o Inertia Form
 const form = useForm({
     title: '',
     date: '',
     time: '',
-    duration: 30, // Padrão 30 minutos
+    duration: 30,
     entity_id: '',
     calendar_type_id: '',
     calendar_action_id: '',
@@ -79,12 +76,10 @@ const form = useForm({
     notes: ''
 });
 
-// Submissão do agendamento
 const submitActivity = () => {
     form.post('/calendar', {
         onSuccess: () => {
             form.reset();
-            // Atualiza os eventos visualmente sem precisar de dar F5 completo
             window.location.reload();
         }
     });
@@ -96,63 +91,62 @@ const submitActivity = () => {
 
     <AuthenticatedLayout>
         <div class="space-y-6">
-            <div class="flex items-center space-x-3 pb-5 border-b border-slate-200">
+            <div class="flex items-center space-x-3 pb-5 border-b border-slate-300">
                 <div class="bg-indigo-600 p-2.5 rounded-xl text-white shadow-md shadow-indigo-500/10">
-                    <Calendar class="h-6 w-6" />
+                    <Calendar class="h-6 w-6 stroke-[2.5]" />
                 </div>
                 <div>
-                    <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Calendário de Atividades</h2>
-                    <p class="text-sm text-slate-500 mt-0.5">Agendamento centralizado, partilha de reuniões e histórico comercial (CRM).</p>
+                    <h2 class="text-2xl font-black text-slate-950 tracking-tight">Calendário de Atividades</h2>
+                    <p class="text-sm font-bold text-slate-950 mt-0.5">Agendamento centralizado, partilha de reuniões e histórico comercial (CRM).</p>
                 </div>
             </div>
 
             <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-                
-                <div class="xl:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm shadow-slate-100/40">
+                <div class="xl:col-span-2 bg-white p-5 rounded-xl border border-slate-300 shadow-sm">
                     <div class="fc-theme-custom">
                         <FullCalendar :options="calendarOptions" />
                     </div>
                 </div>
 
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-5 layout-form-fix">
-                    <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
-                        <Plus class="h-4 w-4 text-indigo-600" />
-                        <h3 class="font-bold text-slate-900 text-sm uppercase tracking-wider">Agendar Nova Atividade</h3>
+                <div class="bg-white p-5 rounded-xl border border-slate-300 shadow-sm space-y-5 layout-form-fix">
+                    <div class="flex items-center gap-2 pb-3 border-b border-slate-300">
+                        <Plus class="h-4 w-4 text-indigo-600 stroke-[3]" />
+                        <h3 class="font-black text-slate-950 text-sm uppercase tracking-wider">Agendar Nova Atividade</h3>
                     </div>
 
                     <form class="space-y-4 text-sm" @submit.prevent>
                         <div class="space-y-1">
-                            <label class="block font-semibold text-slate-700">Assunto / Título *</label>
+                            <label class="block font-black text-slate-950 uppercase text-xs tracking-wide">Assunto / Título *</label>
                             <input v-model="form.title" type="text" placeholder="Ex: Reunião para fechar proposta"
-                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors" />
+                                class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-medium text-slate-950 bg-white placeholder-slate-500 focus:outline-none focus:border-indigo-600 transition-colors" />
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div class="space-y-1">
-                                <label class="block font-semibold text-slate-700">Data *</label>
+                                <label class="block font-black text-slate-950 uppercase text-xs tracking-wide">Data *</label>
                                 <input v-model="form.date" type="date"
-                                    class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-indigo-500 transition-colors" />
+                                    class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-bold text-slate-950 bg-white focus:outline-none focus:border-indigo-600 transition-colors" />
                             </div>
                             <div class="space-y-1">
-                                <label class="block font-semibold text-slate-700">Hora *</label>
+                                <label class="block font-black text-slate-950 uppercase text-xs tracking-wide">Hora *</label>
                                 <input v-model="form.time" type="time"
-                                    class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-indigo-500 transition-colors" />
+                                    class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-bold text-slate-950 bg-white focus:outline-none focus:border-indigo-600 transition-colors" />
                             </div>
                         </div>
 
                         <div class="space-y-1">
-                            <label class="block font-semibold text-slate-700 flex items-center gap-1">
-                                <Clock class="h-3.5 w-3.5 text-slate-400" /> Duração (Minutos) *
+                            <label class="block font-black text-slate-950 uppercase text-xs tracking-wide flex items-center gap-1">
+                                <Clock class="h-3.5 w-3.5 text-slate-950 stroke-[2.5]" /> Duração (Minutos) *
                             </label>
                             <input v-model="form.duration" type="number" min="5"
-                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-indigo-500 transition-colors" />
+                                class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-bold text-slate-950 bg-white focus:outline-none focus:border-indigo-600 transition-colors" />
                         </div>
 
                         <div class="space-y-1">
-                            <label class="block font-semibold text-slate-700 flex items-center gap-1">
-                                <User class="h-3.5 w-3.5 text-slate-400" /> Entidade / Terceiro
+                            <label class="block font-black text-slate-950 uppercase text-xs tracking-wide flex items-center gap-1">
+                                <User class="h-3.5 w-3.5 text-slate-950 stroke-[2.5]" /> Entidade / Terceiro
                             </label>
-                            <select v-model="form.entity_id" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-indigo-500 transition-colors">
+                            <select v-model="form.entity_id" class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-bold text-slate-950 bg-white focus:outline-none focus:border-indigo-600 transition-colors">
                                 <option value="" class="text-slate-900 bg-white">Nenhuma entidade associada</option>
                                 <option v-for="ent in entities" :key="ent.id" :value="ent.id" class="text-slate-900 bg-white">
                                     [{{ ent.type.toUpperCase() }}] {{ ent.name }}
@@ -161,10 +155,10 @@ const submitActivity = () => {
                         </div>
 
                         <div class="space-y-1">
-                            <label class="block font-semibold text-slate-700 flex items-center gap-1">
-                                <Tag class="h-3.5 w-3.5 text-slate-400" /> Tipo de Atividade
+                            <label class="block font-black text-slate-950 uppercase text-xs tracking-wide flex items-center gap-1">
+                                <Tag class="h-3.5 w-3.5 text-slate-950 stroke-[2.5]" /> Tipo de Atividade
                             </label>
-                            <select v-model="form.calendar_type_id" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-indigo-500 transition-colors">
+                            <select v-model="form.calendar_type_id" class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-bold text-slate-950 bg-white focus:outline-none focus:border-indigo-600 transition-colors">
                                 <option value="" class="text-slate-900 bg-white">Selecionar tipo...</option>
                                 <option v-for="t in calendarTypes" :key="t.id" :value="t.id" class="text-slate-900 bg-white">
                                     {{ t.name }}
@@ -173,10 +167,10 @@ const submitActivity = () => {
                         </div>
 
                         <div class="space-y-1">
-                            <label class="block font-semibold text-slate-700 flex items-center gap-1">
-                                <Tag class="h-3.5 w-3.5 text-slate-400" /> Ação de Negócio
+                            <label class="block font-black text-slate-950 uppercase text-xs tracking-wide flex items-center gap-1">
+                                <Tag class="h-3.5 w-3.5 text-slate-950 stroke-[2.5]" /> Ação de Negócio
                             </label>
-                            <select v-model="form.calendar_action_id" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-indigo-500 transition-colors">
+                            <select v-model="form.calendar_action_id" class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-bold text-slate-950 bg-white focus:outline-none focus:border-indigo-600 transition-colors">
                                 <option value="" class="text-slate-900 bg-white">Selecionar ação...</option>
                                 <option v-for="a in calendarActions" :key="a.id" :value="a.id" class="text-slate-900 bg-white">
                                     {{ a.name }}
@@ -185,86 +179,82 @@ const submitActivity = () => {
                         </div>
 
                         <div class="space-y-1">
-                            <label class="block font-semibold text-slate-700 flex items-center gap-1">
-                                <Users class="h-3.5 w-3.5 text-slate-400" /> Partilha (Notificar Equipa)
+                            <label class="block font-black text-slate-950 uppercase text-xs tracking-wide flex items-center gap-1">
+                                <Users class="h-3.5 w-3.5 text-slate-950 stroke-[2.5]" /> Partilha (Notificar Equipa)
                             </label>
                             <input v-model="form.share_with" type="text" placeholder="Ex: geral@empresa.com"
-                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors" />
+                                class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-medium text-slate-950 bg-white placeholder-slate-500 focus:outline-none focus:border-indigo-600 transition-colors" />
                         </div>
 
                         <div class="space-y-1">
-                            <label class="block font-semibold text-slate-700 flex items-center gap-1">
-                                <BookOpen class="h-3.5 w-3.5 text-slate-400" /> Conhecimento / Notas da Atividade
+                            <label class="block font-black text-slate-950 uppercase text-xs tracking-wide flex items-center gap-1">
+                                <BookOpen class="h-3.5 w-3.5 text-slate-950 stroke-[2.5]" /> Notas da Atividade
                             </label>
                             <textarea v-model="form.notes" rows="3" placeholder="Insira notas, detalhes ou atas desta reunião..."
-                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 bg-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors resize-none"></textarea>
+                                class="w-full px-3 py-2 rounded-lg border border-slate-400 text-sm font-medium text-slate-950 bg-white placeholder-slate-500 focus:outline-none focus:border-indigo-600 transition-colors resize-none"></textarea>
                         </div>
 
                         <button type="button" :disabled="form.processing" @click="submitActivity"
-                            class="w-full inline-flex items-center justify-center gap-1.5 bg-slate-900 text-white text-xs font-semibold py-2.5 rounded-lg hover:bg-slate-800 transition-all shadow-sm disabled:opacity-50">
+                            class="w-full inline-flex items-center justify-center gap-1.5 bg-blue-600 text-white text-xs font-black py-2.5 rounded-lg hover:bg-blue-700 transition-all shadow disabled:opacity-50 uppercase tracking-wider">
                             {{ form.processing ? 'A agendar...' : 'Confirmar Agendamento' }}
                         </button>
                     </form>
                 </div>
-
             </div>
         </div>
     </AuthenticatedLayout>
 </template>
 
 <style>
-/* Customização para embutir o FullCalendar perfeitamente no estilo Shadcn */
 .fc .fc-toolbar-title {
-    font-size: 1.1rem !important;
-    font-weight: 700 !important;
+    font-size: 1.25rem !important;
+    font-weight: 900 !important;
     color: #0f172a !important;
     text-transform: capitalize;
 }
 .fc .fc-button-primary {
     background-color: #ffffff !important;
-    border-color: #e2e8f0 !important;
-    color: #334155 !important;
-    font-size: 0.75rem !important;
-    font-weight: 600 !important;
-    text-transform: capitalize !important;
-    padding: 0.4rem 0.7rem !important;
+    border-color: #94a3b8 !important; /* Bordas mais escuras para acessibilidade */
+    color: #0f172a !important;
+    font-size: 0.8rem !important;
+    font-weight: 900 !important;
+    padding: 0.45rem 0.8rem !important;
     border-radius: 0.375rem !important;
 }
 .fc .fc-button-primary:hover {
-    background-color: #f8fafc !important;
+    background-color: #f1f5f9 !important;
 }
 .fc .fc-button-active {
-    background-color: #0f172a !important;
+    background-color: #2563eb !important;
     color: #ffffff !important;
-    border-color: #0f172a !important;
+    border-color: #2563eb !important;
 }
 .fc th {
-    background-color: #f8fafc !important;
-    color: #64748b !important;
-    font-size: 0.75rem !important;
-    font-weight: 700 !important;
+    background-color: #e2e8f0 !important; /* Cabeçalho mais contrastado */
+    color: #0f172a !important;
+    font-size: 0.8rem !important;
+    font-weight: 900 !important;
     text-transform: uppercase !important;
-    padding: 0.5rem 0 !important;
+    padding: 0.6rem 0 !important;
 }
+/* PONTO 7: Otimização total para leitura perfeita no calendário mensal */
 .fc-daygrid-event {
-    border-radius: 4px !important;
-    padding: 2px 4px !important;
-    font-size: 0.75rem !important;
-    font-weight: 500 !important;
+    border-radius: 6px !important;
+    padding: 3px 6px !important;
+    font-size: 0.8rem !important;
+    font-weight: 900 !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
 }
-
-/* Forçar reset de estilos de seleção e cor de texto contra conflitos de CSS global */
+.fc-event-title, .fc-event-time {
+    color: #ffffff !important;
+    font-weight: 900 !important;
+    /* Sombras reforçadas no texto para garantir que as fontes saltam à vista mesmo com fundos claros */
+    text-shadow: 2px 2px 3px rgba(0, 0, 0, 0.9), -1px -1px 0 rgba(0, 0, 0, 0.9), 1px -1px 0 rgba(0, 0, 0, 0.9), -1px 1px 0 rgba(0, 0, 0, 0.9), 1px 1px 0 rgba(0, 0, 0, 0.9) !important;
+}
 .layout-form-fix input,
 .layout-form-fix select,
 .layout-form-fix textarea {
     color: #0f172a !important;
     background-color: #ffffff !important;
-}
-
-.layout-form-fix input::selection,
-.layout-form-fix select::selection,
-.layout-form-fix textarea::selection {
-    background-color: #cbd5e1 !important;
-    color: #0f172a !important;
 }
 </style>

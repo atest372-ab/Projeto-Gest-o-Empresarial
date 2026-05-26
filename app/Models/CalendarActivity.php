@@ -12,8 +12,15 @@ class CalendarActivity extends Model
     protected $fillable = [
         'title', 'date', 'time', 'duration', 
         'share_with', 'notes', 'entity_id', 
-        'calendar_type_id', 'calendar_action_id', 'user_id'
+        'calendar_type_id', 'calendar_action_id', 'user_id',
+        'tenant_id' // Adicionado para proteção Multi-Tenancy
     ];
+
+    // Relacionamento com a Empresa/Tenant ativa
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
 
     // Uma atividade pertence a uma Entidade (Cliente/Fornecedor)
     public function entity(): BelongsTo

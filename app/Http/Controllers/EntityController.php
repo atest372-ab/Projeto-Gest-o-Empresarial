@@ -3,18 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Models\Entity;
+use App\Models\Tenant; // Importação adicionada para o Módulo 3
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 
 class EntityController extends Controller
 {
-    public function index(string $type)
+    private function getActiveTenantId()
     {
-        // Usa os Scopes que criámos no Model de manhã
-        $entities = Entity::query()
-            ->when($type === 'cliente', fn($q) => $q->clients())
-            ->when($type === 'fornecedor', fn($q) => $q->providers())
+        // Retorna o tenant da sessão ou o primeiro do utilizador como fallback de segurança
+        return session('active_tenant_id') ?? auth()->user()->tenants->first()->id ?? null;
+    }
+
+    public function index(Request $request, $type)
+    {
+        $tenantId = $this->getActiveTenantId();
+
+        // Filtra estritamente pelo tipo E pelo tenant ativo na sessão
+        $entities = Entity::where('tenant_id', $tenantId)
+            ->where('type', $type)
             ->orderBy('name')
             ->get();
 
@@ -26,40 +33,50 @@ class EntityController extends Controller
 
     public function create(Request $request)
     {
-        $type = $request->query('type', 'cliente');
-        
         return Inertia::render('entities/Create', [
-            'type' => $type
+            'type' => $request->query('type', 'cliente')
         ]);
     }
 
     public function store(Request $request)
     {
+        $tenantId = $this->getActiveTenantId();
+        $tenant = Tenant::findOrFail($tenantId);
+
+        // Regra do Módulo 3: Bloqueio do Plano Free Trial (Máx 3 Entidades)
+        if ($tenant->plan_type === 'free_trial') {
+            $currentCount = Entity::where('tenant_id', $tenantId)->count();
+            if ($currentCount >= 3) {
+                return redirect()->back()->with('error', 'Limite de 3 clientes/fornecedores atingido no Plano Free Trial. Efetue o upgrade para continuar a expandir!');
+            }
+        }
+
         $validated = $request->validate([
-            'type'         => 'required|in:cliente,fornecedor',
-            'name'         => 'required|string|max:255',
-            'nif'          => 'required|string|max:20',
-            'email'        => 'nullable|email|max:255',
-            'address'      => 'nullable|string|max:255',
-            'postal_code'  => 'nullable|string|max:10',
-            'city'         => 'nullable|string|max:255',
-            'phone'        => 'nullable|string|max:20',
-            'gdpr_consent' => 'required|boolean',
+            'name' => 'required|string|max:255',
+            'nif' => 'required|string|max:9',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'zip_code' => 'nullable|string|max:20',
+            'city' => 'nullable|string|max:255',
+            'type' => 'required|in:cliente|fornecedor',
         ]);
 
-        // Lógica de numeração: Pega no último número e soma 1
-        $lastNumber = Entity::max('number') ?? 1000;
-        $validated['number'] = $lastNumber + 1;
+        // Injeta automaticamente o ID do tenant ativo antes de salvar na base de dados
+        Entity::create(array_merge($validated, ['tenant_id' => $tenantId]));
 
-        Entity::create($validated);
-
-        return Redirect::to("/entities/{$request->type}")
-            ->with('success', ucfirst($request->type) . ' criado com sucesso!');
+        return redirect()->route('entities.index', ['type' => $request->type])
+            ->with('success', 'Registo criado com sucesso na organização ativa.');
     }
 
-    public function edit(string $type, int $id)
+    public function edit($type, $id)
     {
-        $entity = Entity::findOrFail($id);
+        $tenantId = $this->getActiveTenantId();
+
+        // Garante que o utilizador não consegue editar um ID de outro Tenant mudando a URL
+        $entity = Entity::where('tenant_id', $tenantId)
+            ->where('id', $id)
+            ->firstOrFail();
 
         return Inertia::render('entities/Edit', [
             'entity' => $entity,
@@ -67,34 +84,42 @@ class EntityController extends Controller
         ]);
     }
 
-    public function update(Request $request, int $id)
+    public function update(Request $request, $id)
     {
-        $entity = Entity::findOrFail($id);
+        $tenantId = $this->getActiveTenantId();
+
+        $entity = Entity::where('tenant_id', $tenantId)
+            ->where('id', $id)
+            ->firstOrFail();
 
         $validated = $request->validate([
-            'name'         => 'required|string|max:255',
-            'nif'          => 'required|string|max:20',
-            'email'        => 'nullable|email|max:255',
-            'address'      => 'nullable|string|max:255',
-            'postal_code'  => 'nullable|string|max:10',
-            'city'         => 'nullable|string|max:255',
-            'phone'        => 'nullable|string|max:20',
-            'gdpr_consent' => 'required|boolean',
+            'name' => 'required|string|max:255',
+            'nif' => 'required|string|max:9',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'zip_code' => 'nullable|string|max:20',
+            'city' => 'nullable|string|max:255',
         ]);
 
         $entity->update($validated);
 
-        return Redirect::route('entities.index', ['type' => $entity->type])
-            ->with('success', ucfirst($entity->type) . ' atualizado com sucesso!');
+        return redirect()->route('entities.index', ['type' => $entity->type])
+            ->with('success', 'Registo atualizado com sucesso.');
     }
 
-    public function show(string $type, int $id)
+    public function destroy($id)
     {
-        $entity = Entity::with('contacts')->findOrFail($id);
+        $tenantId = $this->getActiveTenantId();
 
-        return Inertia::render('entities/Show', [
-            'entity' => $entity,
-            'type' => $type
-        ]);
+        $entity = Entity::where('tenant_id', $tenantId)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $type = $entity->type;
+        $entity->delete();
+
+        return redirect()->route('entities.index', ['type' => $type])
+            ->with('success', 'Registo removido com sucesso.');
     }
 }

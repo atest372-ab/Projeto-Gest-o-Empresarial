@@ -10,6 +10,7 @@ class Product extends Model
     use HasFactory;
 
     protected $fillable = [
+        'tenant_id', // Adicionado para permitir o isolamento multi-tenant
         'reference',
         'name',
         'description',

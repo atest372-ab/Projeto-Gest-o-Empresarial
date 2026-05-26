@@ -49,8 +49,10 @@ const deleteContact = (id: number) => {
         <div class="p-6 space-y-6 max-w-7xl mx-auto">
             <div class="flex justify-between items-start text-zinc-900 dark:text-zinc-100">
                 <div>
-                    <h1 class="text-3xl font-bold">{{ entity.name }}</h1>
-                    <p class="text-zinc-500">NIF: {{ entity.nif }} | Número: {{ entity.number }}</p>
+                    <h1 class="text-3xl font-bold text-slate-950 dark:text-white">{{ entity.name }}</h1>
+                    <p class="text-slate-950 dark:text-zinc-50 font-black mt-1 bg-slate-100 dark:bg-zinc-800 px-2 py-1 rounded inline-block border border-slate-300 dark:border-zinc-700 text-sm tracking-wide shadow-sm">
+                        NIF: <span class="font-mono font-bold">{{ entity.nif }}</span> | Número: <span class="font-mono font-bold">{{ entity.number }}</span>
+                    </p>
                 </div>
                 <Button as-child variant="outline">
                     <Link :href="`/entities/${type}/${entity.id}/edit`" class="text-zinc-900 dark:text-zinc-100">

@@ -11,7 +11,7 @@ import { FileText, Upload } from 'lucide-vue-next';
     <div class="space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Faturas Fornecedores</h1>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Faturas de Fornecedores</h1>
           <p class="text-sm text-slate-500 mt-1">Registo, conferência e arquivo digital de faturas de compra.</p>
         </div>
         <button class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-sm flex items-center transition-colors">

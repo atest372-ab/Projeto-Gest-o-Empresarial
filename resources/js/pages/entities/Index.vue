@@ -1,88 +1,87 @@
 <script setup lang="ts">
-// Removemos a importação do ziggy que está a dar erro
-import { Head, Link } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Head, Link, router } from '@inertiajs/vue3';
+import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 import { Button } from '@/components/ui/button';
-import type { BreadcrumbItem } from '@/types';
+import { Plus, Pencil, Trash2 } from 'lucide-vue-next';
 
 interface Entity {
     id: number;
-    number: string;
     name: string;
     nif: string;
     email: string;
+    phone: string;
     city: string;
 }
 
-const props = defineProps<{
+defineProps<{
     entities: Entity[];
     type: 'cliente' | 'fornecedor';
 }>();
 
-// Usamos URLs diretas para evitar o erro "route not defined"
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: '/dashboard' },
-    { title: props.type === 'cliente' ? 'Clientes' : 'Fornecedores', href: '#' },
-];
+const deleteEntity = (id: number) => {
+    if (confirm('Tem a certeza que deseja remover este registo?')) {
+        router.delete(`/entities/${id}`, { preserveScroll: true });
+    }
+};
 </script>
 
 <template>
-    <AppLayout :breadcrumbs="breadcrumbs">
-        <Head :title="type === 'cliente' ? 'Clientes' : 'Fornecedores'" />
-        
-        <div class="p-6 text-zinc-900 dark:text-zinc-100">
-            <div class="flex justify-between items-center mb-6">
-                <h1 class="text-2xl font-bold capitalize">{{ type }}s</h1>
-                
-                <Button as-child>
-                    <a :href="'/entities/create?type=' + type" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-                        Novo {{ type }}
-                    </a>
-                </Button>
+    <Head :title="type === 'cliente' ? 'Gestão de Clientes' : 'Gestão de Fornecedores'" />
+
+    <AuthenticatedLayout>
+        <div class="space-y-6">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-300">
+                <div>
+                    <h2 class="text-2xl font-black tracking-tight text-slate-950">
+                        {{ type === 'cliente' ? 'Gestão de Clientes' : 'Gestão de Fornecedores' }}
+                    </h2>
+                    <p class="text-sm font-bold text-slate-950 mt-1">Listagem de registos associados à organização ativa.</p>
+                </div>
+                <Link :href="`/entities/create?type=${type}`">
+                    <Button class="inline-flex items-center gap-1.5 bg-blue-600 text-white hover:bg-blue-700 font-black">
+                        <Plus class="h-4 w-4 stroke-[3]" /> Adicionar {{ type === 'cliente' ? 'Cliente' : 'Fornecedor' }}
+                    </Button>
+                </Link>
             </div>
 
-            <div class="border rounded-lg bg-white dark:bg-zinc-900 shadow-sm overflow-hidden">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead class="w-32">Número</TableHead>
-                            <TableHead>Nome</TableHead>
-                            <TableHead>NIF</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Cidade</TableHead>
-                            <TableHead class="text-right">Ações</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="entity in entities" :key="entity.id">
-                            <TableCell class="font-medium">{{ entity.number }}</TableCell>
-                            
-                            <TableCell>
-                                <a :href="'/entities/' + type + '/' + entity.id" class="font-semibold text-blue-600 hover:underline">
-                                    {{ entity.name }}
-                                </a>
-                            </TableCell>
-
-                            <TableCell>{{ entity.nif }}</TableCell>
-                            <TableCell>{{ entity.email }}</TableCell>
-                            <TableCell>{{ entity.city }}</TableCell>
-                            
-                            <TableCell class="text-right space-x-2">
-                                <a :href="'/entities/' + type + '/' + entity.id + '/edit'" class="text-sm border p-2 rounded hover:bg-gray-100 dark:hover:bg-zinc-800">
-                                    Editar
-                                </a>
-                            </TableCell>
-                        </TableRow>
-                        
-                        <TableRow v-if="entities.length === 0">
-                            <TableCell colspan="6" class="text-center py-10 text-zinc-500">
-                                Nenhum(a) {{ type }} registado(a).
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
+            <div class="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 border-b border-slate-300 text-xs font-black uppercase tracking-wider text-slate-950">
+                            <th class="p-4">Nome / Razão Social</th>
+                            <th class="p-4">NIF</th>
+                            <th class="p-4">Email</th>
+                            <th class="p-4">Telefone</th>
+                            <th class="p-4">Localidade</th>
+                            <th class="p-4 text-right">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 text-sm text-slate-950">
+                        <tr v-if="entities.length === 0">
+                            <td colspan="6" class="p-8 text-center text-slate-950 font-black">
+                                Nenhum registo encontrado para esta organização.
+                            </td>
+                        </tr>
+                        <tr v-for="entity in entities" :key="entity.id" class="hover:bg-slate-100/80 transition-colors">
+                            <td class="p-4 font-black text-slate-950">{{ entity.name }}</td>
+                            <td class="p-4 font-mono text-xs font-bold text-slate-950">{{ entity.nif }}</td>
+                            <td class="p-4 font-medium text-slate-950">{{ entity.email }}</td>
+                            <td class="p-4 font-medium text-slate-950">{{ entity.phone || '-' }}</td>
+                            <td class="p-4 font-medium text-slate-950">{{ entity.city || '-' }}</td>
+                            <td class="p-4 text-right space-x-2">
+                                <Link :href="`/entities/${type}/${entity.id}/edit`">
+                                    <button class="inline-flex items-center p-1.5 text-slate-950 hover:text-blue-600 hover:bg-blue-100 rounded-lg transition-colors border border-slate-300" title="Editar">
+                                        <Pencil class="h-4 w-4 stroke-[2.5]" />
+                                    </button>
+                                </Link>
+                                <button @click="deleteEntity(entity.id)" class="inline-flex items-center p-1.5 text-slate-950 hover:text-red-600 hover:bg-red-100 rounded-lg transition-colors border border-slate-300" title="Remover">
+                                    <Trash2 class="h-4 w-4 stroke-[2.5]" />
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
-    </AppLayout>
+    </AuthenticatedLayout>
 </template>
